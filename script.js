@@ -690,3 +690,28 @@ if (leadForm) {
     }
   });
 })();
+
+/* 30/11/2026: teclado aberto no celular. No iPhone a pagina nao encolhe quando o teclado abre (so o
+   visualViewport): o pop-up continuava com a altura da tela inteira e o botao Continuar ficava atras do
+   teclado, sem como rolar ate ele. Com o teclado aberto, o pop-up usa so a altura visivel (--fss-vvh), o
+   topo decorativo some e o campo em foco vai pro meio. */
+(function () {
+  var vv = window.visualViewport;
+  if (!vv) return;
+  var base = Math.max(window.innerHeight, vv.height), centrado = null;
+  function aplica() {
+    var a = document.activeElement, raiz = document.documentElement;
+    var digitando = a && a.closest && a.closest('#lead-modal') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(radio|checkbox)$/.test(a.type);
+    var teclado = !!digitando && vv.height < base * 0.75;
+    raiz.style.setProperty('--fss-vvh', vv.height + 'px');
+    raiz.style.setProperty('--fss-vvt', vv.offsetTop + 'px');
+    raiz.classList.toggle('com-teclado', teclado);
+    if (!teclado) { centrado = null; return; }
+    if (centrado !== a) { centrado = a; setTimeout(function () { a.scrollIntoView({ block: 'center', behavior: 'auto' }); }, 50); }
+  }
+  vv.addEventListener('resize', aplica);
+  vv.addEventListener('scroll', aplica);
+  document.addEventListener('focusin', function () { setTimeout(aplica, 300); });
+  document.addEventListener('focusout', function () { setTimeout(aplica, 300); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { base = Math.max(window.innerHeight, vv.height); aplica(); }, 500); });
+})();

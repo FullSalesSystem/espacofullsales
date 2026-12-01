@@ -1328,3 +1328,13 @@ body.modal-open { overflow: hidden; }
   * { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* 30/11/2026: teclado aberto no celular (classe .com-teclado posta pelo script.js). No iPhone a pagina nao
+   encolhe com o teclado: o formulario passa a usar so a altura visivel (--fss-vvh, do visualViewport) e os
+   enfeites do topo somem, pra o campo e o botao ficarem acima do teclado. */
+html.com-teclado .lead-modal { top: var(--fss-vvt, 0px) !important; bottom: auto !important; height: var(--fss-vvh, 100dvh) !important; align-items: flex-start !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+html.com-teclado .lead-modal-card { max-height: calc(var(--fss-vvh, 100dvh) - 12px) !important; }
+html.com-teclado .lead-modal .qz-steps,
+html.com-teclado .lead-modal .qz-meta,
+html.com-teclado .lead-modal .qz-safe,
+html.com-teclado .sticky-cta { display: none !important; }
