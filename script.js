@@ -275,11 +275,40 @@ function postLeadToApi(payload) {
 }
 
 // Lead form modal
-/* Pós-envio vai direto pro WhatsApp do Heduallens (Hedu) desde 03/11/2026; antes era o Vitor.
-   O link encurtado antigo (links.fullsalessystem.com/espaco-fullsales-obg) caía no WhatsApp da Iza. */
-const THANK_YOU_URL = 'https://wa.me/5511921730259?text=' + encodeURIComponent(
-  'Oi, Hedu! Acabei de preencher o formulário do Espaço Full Sales e quero saber mais sobre o espaço pro meu evento.'
-);
+/* Pós-envio (14/12/2026): WhatsApp do vendedor que recebeu o lead no GHL (rodízio 50/50
+   Hedu × Juan do workflow "[FAP06] - Fase Cadastro"). O /api/lead-owner devolve só
+   "hedu", "juan" ou "nenhum"; sem dono em LEAD_OWNER_MAX_MS, fica na tela de sucesso.
+   Antes (03/11 a 14/12) todo lead ia para o Hedu. */
+const VENDEDORES = {
+  hedu: { numero: '5511921730259', nome: 'Hedu' },
+  juan: { numero: '5511918683292', nome: 'Juan' },
+};
+const LEAD_OWNER_API = '/api/lead-owner';
+const LEAD_OWNER_MIN_MS = 1200;  // tempo mínimo na tela de sucesso (GTM dispara o form_submit)
+const LEAD_OWNER_EVERY_MS = 1500;
+const LEAD_OWNER_MAX_MS = 12000;
+function whatsappDoVendedor(v) {
+  return 'https://wa.me/' + v.numero + '?text=' + encodeURIComponent(
+    'Oi, ' + v.nome + '! Acabei de preencher o formulário do Espaço Full Sales e quero saber mais sobre o espaço pro meu evento.'
+  );
+}
+async function buscarDonoDoLead(lead) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fim = Date.now() + LEAD_OWNER_MAX_MS;
+  await espera(LEAD_OWNER_MIN_MS);
+  while (Date.now() < fim) {
+    try {
+      const response = await fetch(LEAD_OWNER_API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ email: lead.email, whatsapp: lead.whatsapp }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (VENDEDORES[data.dono]) return VENDEDORES[data.dono];
+    } catch (_) { /* rede instável: tenta de novo */ }
+    await espera(LEAD_OWNER_EVERY_MS);
+  }
+  return null;
+}
 
 /* Segundo destino do lead (dual-write): API FSS Evento.
    Só dispara no submit final (não na fase 1) — a spec deles é single-shot.
@@ -624,9 +653,11 @@ if (leadForm) {
           'Nosso time comercial vai entrar em contato com você em breve para montar a sua cotação.';
       }
 
-      /* Redireciona sozinho. O delay dá tempo do GTM disparar o form_submit;
-         os fetches acima usam keepalive, então seguem mesmo com a navegação. */
-      setTimeout(() => { window.location.href = THANK_YOU_URL; }, 1200);
+      /* Pergunta quem é o dono no GHL e leva pro WhatsApp dele. A espera mínima dá tempo
+         do GTM disparar o form_submit; os fetches acima usam keepalive. Sem dono no prazo
+         (teste, automação falhou, outro dono), a pessoa fica nesta tela de sucesso. */
+      const vendedor = await buscarDonoDoLead(leadCapturado);
+      if (vendedor) window.location.href = whatsappDoVendedor(vendedor);
     } finally { submitting = false; }
   });
 
