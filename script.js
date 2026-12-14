@@ -286,7 +286,7 @@ const VENDEDORES = {
 const LEAD_OWNER_API = '/api/lead-owner';
 const LEAD_OWNER_MIN_MS = 1200;  // tempo mínimo na tela de sucesso (GTM dispara o form_submit)
 const LEAD_OWNER_EVERY_MS = 1500;
-const LEAD_OWNER_MAX_MS = 12000;
+const LEAD_OWNER_MAX_MS = 25000; // 14/12: rodízio do GHL leva 11-16 s depois do contato
 function whatsappDoVendedor(v) {
   return 'https://wa.me/' + v.numero + '?text=' + encodeURIComponent(
     'Oi, ' + v.nome + '! Acabei de preencher o formulário do Espaço Full Sales e quero saber mais sobre o espaço pro meu evento.'
