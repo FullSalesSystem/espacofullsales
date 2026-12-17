@@ -287,9 +287,13 @@ const LEAD_OWNER_API = '/api/lead-owner';
 const LEAD_OWNER_MIN_MS = 1200;  // tempo mínimo na tela de sucesso (GTM dispara o form_submit)
 const LEAD_OWNER_EVERY_MS = 1500;
 const LEAD_OWNER_MAX_MS = 25000; // 14/12: rodízio do GHL leva 11-16 s depois do contato
-function whatsappDoVendedor(v) {
+/* 17/12/2026: a mensagem leva o nome exatamente como o lead digitou no formulário, para o
+   vendedor achar o lead no CRM quando ele chama de outro número (mensagem B aprovada). */
+function whatsappDoVendedor(v, nomeDoLead) {
+  const nome = String(nomeDoLead || '').replace(/\s+/g, ' ').trim();
   return 'https://wa.me/' + v.numero + '?text=' + encodeURIComponent(
-    'Oi, ' + v.nome + '! Acabei de preencher o formulário do Espaço Full Sales e quero saber mais sobre o espaço pro meu evento.'
+    'Oi, ' + v.nome + '! Acabei de preencher o formulário do Espaço Full Sales e quero saber mais sobre o espaço pro meu evento.' +
+    (nome ? ' Meu nome no cadastro é ' + nome + '.' : '')
   );
 }
 async function buscarDonoDoLead(lead) {
@@ -657,7 +661,7 @@ if (leadForm) {
          do GTM disparar o form_submit; os fetches acima usam keepalive. Sem dono no prazo
          (teste, automação falhou, outro dono), a pessoa fica nesta tela de sucesso. */
       const vendedor = await buscarDonoDoLead(leadCapturado);
-      if (vendedor) window.location.href = whatsappDoVendedor(vendedor);
+      if (vendedor) window.location.href = whatsappDoVendedor(vendedor, nome);
     } finally { submitting = false; }
   });
 
